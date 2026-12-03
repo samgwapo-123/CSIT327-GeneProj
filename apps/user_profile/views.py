@@ -1,7 +1,9 @@
 from PIL import Image, UnidentifiedImageError
 
 from django.contrib import messages
+from django.contrib.auth import update_session_auth_hash
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import PasswordChangeForm
 from django.shortcuts import redirect, render
 
 from .models import Profile
@@ -96,3 +98,21 @@ def profile_view(request):
         return redirect("user_profile:profile")
 
     return render(request, "profile/profile.html", {"profile": profile})
+
+
+@login_required
+def password_change_view(request):
+    """Let a signed-in user replace their password without losing the session."""
+    if request.method == "POST":
+        form = PasswordChangeForm(request.user, request.POST)
+
+        if form.is_valid():
+            user = form.save()
+            # The password hash just changed, so keep this browser signed in.
+            update_session_auth_hash(request, user)
+            messages.success(request, "Password updated. You are still signed in.")
+            return redirect("user_profile:profile")
+    else:
+        form = PasswordChangeForm(request.user)
+
+    return render(request, "profile/password.html", {"form": form})

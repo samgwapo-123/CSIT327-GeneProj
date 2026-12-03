@@ -743,6 +743,14 @@ img {
     color: var(--genrx-accent-ink);
 }
 
+.field-error {
+    margin: 7px 0 0;
+    color: var(--genrx-danger);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
 .field .help {
     margin: 7px 0 0;
     font-size: 12px;

@@ -160,6 +160,72 @@ class ProfileViewTests(TestCase):
         self.assertFalse(Profile.objects.get(user=self.user).avatar)
 
 
+class PasswordChangeTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="alice", email="alice@example.com", password="StrongPass!2026"
+        )
+
+    def test_password_page_requires_login(self):
+        response = self.client.get(reverse("user_profile:password"))
+        self.assertEqual(response.status_code, 302)
+
+    def test_password_page_renders_the_form(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("user_profile:password"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Current password")
+        self.assertContains(response, "New password")
+
+    def test_password_change_updates_the_hash_and_keeps_the_session(self):
+        self.client.force_login(self.user)
+
+        response = self.client.post(reverse("user_profile:password"), {
+            "old_password": "StrongPass!2026",
+            "new_password1": "StrongPass!2027",
+            "new_password2": "StrongPass!2027",
+        })
+
+        self.assertRedirects(response, reverse("user_profile:profile"))
+
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("StrongPass!2027"))
+
+        # update_session_auth_hash keeps the browser signed in.
+        home_response = self.client.get(reverse("home:home"))
+        self.assertEqual(home_response.status_code, 200)
+
+    def test_wrong_current_password_is_rejected(self):
+        self.client.force_login(self.user)
+
+        response = self.client.post(reverse("user_profile:password"), {
+            "old_password": "wrong-password",
+            "new_password1": "StrongPass!2027",
+            "new_password2": "StrongPass!2027",
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Your old password was entered incorrectly")
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("StrongPass!2026"))
+
+    def test_new_passwords_must_match(self):
+        self.client.force_login(self.user)
+
+        response = self.client.post(reverse("user_profile:password"), {
+            "old_password": "StrongPass!2026",
+            "new_password1": "StrongPass!2027",
+            "new_password2": "StrongPass!2028",
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "The two password fields didn")
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("StrongPass!2026"))
+
+
 class NavigationProfileLinkTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username="alice", password="StrongPass!2026")
