@@ -6,8 +6,8 @@ The app uses plain Django function-based views, Django templates, and small vani
 
 ## What works
 
-- Register, log in, log out, edit a profile, and save settings.
-- Show or hide the password on the login and registration forms.
+- Register, log in, log out, edit a profile, change your password, and save settings.
+- Show or hide the password on the login, registration, and password-change forms.
 - Upload a profile photo; it replaces the initial in the navigation bar and survives logout and login.
 - Search medicines by brand or generic name through JSON endpoints.
 - View generic alternatives with sample prices.
@@ -18,6 +18,7 @@ The app uses plain Django function-based views, Django templates, and small vani
 - Open Google Maps driving directions from each pharmacy's verified coordinates.
 - Upload a prescription image (JPG, PNG, WebP, max 5 MB) and read the printed text with real OCR (RapidOCR), with or without a typed name.
 - Match a name with `difflib`, confirm medium-confidence matches, and save scan history.
+- Keep scan images private: only the signed-in owner can open them through `/scans/<id>/image/`.
 - Toggle dark mode across the signed-in pages.
 - Seed the database with repeatable sample medicines and pharmacies.
 
@@ -43,7 +44,7 @@ CSIT327-GeneProj/
 |   |-- user_settings/     Settings page, model, and context processor
 |   |-- medicines/         Medicine models, JSON search, seed_medicines
 |   |-- pharmacies/        Pharmacy models, locator page, seed_pharmacies
-|   `-- scans/             Scan models, upload view, difflib matching, OCR placeholder
+|   `-- scans/             Scan models, upload view, difflib matching, OCR pipeline
 |-- config/                Settings, root URL conf, WSGI/ASGI
 |-- templates/
 |   |-- home/
@@ -244,8 +245,10 @@ $env:DJANGO_SQLITE="1"; python manage.py test apps.pharmacies
 | `/scans/` | Upload or type a medicine for matching |
 | `/scans/history/` | Current user's scan history |
 | `/scans/<id>/confirm/` | POST-only confirmation for a medium match |
+| `/scans/<id>/image/` | Login-protected image for one of your scans |
 | `/login/`, `/register/` | Authentication pages |
 | `/profile/`, `/settings/` | Account pages |
+| `/profile/password/` | Change the signed-in user's password |
 | `/admin/` | Django admin |
 
 ## How a search request flows
@@ -262,8 +265,9 @@ $env:DJANGO_SQLITE="1"; python manage.py test apps.pharmacies
 2. The image is checked for extension, content type, size, and a real image signature (Pillow), then saved with `FileSystemStorage` under `MEDIA_ROOT/scans`. A renamed text file is rejected before anything is written.
 3. `apps/scans/ocr.py` reads the printed text with RapidOCR. The engine is built once per process and the models ship inside the package, so no Tesseract install is needed. Corrupt uploads are rejected before the models load.
 4. A typed name is matched with `find_best_match()`. Without one, `find_best_match_in_text()` slides one-to-three-word windows over the OCR text, so a whole prescription page ("Dr. Santos … Coumadin 5 mg …") still finds the medicine inside it.
-5. Confidence above 90 saves the match; 70-90 asks for confirmation; below 70 asks for manual entry. The recognised text is shown on the result card so a wrong match is easy to explain.
+5. Confidence of 90 or above saves the match; 70 to below 90 asks for confirmation; below 70 asks for manual entry. The recognised text is shown on the result card so a wrong match is easy to explain.
 6. Every attempt creates a `PrescriptionScan` row, and history is filtered to `request.user`.
+7. A saved image is returned by the login-protected `scans:image` view, which checks the scan owner. `/media/` only serves profile photos, so a guessed scan URL cannot bypass the check.
 
 ## Profile photos
 
@@ -338,8 +342,8 @@ All medicines, prices, pharmacies, coordinates, operating hours, and stock rows 
 - **No email delivery.** The email toggle is saved only; no message is sent or queued.
 - **No offline mode.** There is no service worker or PWA cache.
 - **English only.** No translations or locale switching.
-- **Development media serving.** Django serves `/media/` only while `DEBUG=True`, so scan images and profile photos need a web server or object storage in production.
-- **No password reset or email verification.** Registration creates the account immediately.
+- **Development media serving.** Django serves profile photos from `/media/avatars/` only while `DEBUG=True`. Scan images are private and always go through the login-protected `scans:image` view. A production deployment still needs a web server or object storage for profile photos.
+- **No self-service password reset or email verification.** Registration creates the account immediately. A signed-in user can change their password at `/profile/password/`; staff can reset a forgotten password in Django admin.
 - **No pagination.** Scan history renders every row for the current user.
 - **Not medical advice.** The project is for demonstration, not clinical use.
 
@@ -347,4 +351,5 @@ All medicines, prices, pharmacies, coordinates, operating hours, and stock rows 
 
 - Rotate any Supabase credentials that were ever committed to this repository. Replacing them in `.env.example` does not remove them from Git history.
 - Set `DEBUG=False`, a real `SECRET_KEY`, and the correct `ALLOWED_HOSTS` before deploying.
+- Scan images are owner-checked by `scans:image`; do not add a catch-all `/media/` route that exposes `MEDIA_ROOT/scans/` again.
 - Do not upload real prescriptions or personal medical records to a class demo.
