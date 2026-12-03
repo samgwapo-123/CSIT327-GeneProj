@@ -102,7 +102,7 @@ def find_best_match_in_text(text):
 
 def match_status(confidence):
     """Map a confidence score to the three UI outcomes."""
-    if confidence > 90:
+    if confidence >= 90:
         return "matched"
     if confidence >= 70:
         return "confirm"

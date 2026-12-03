@@ -89,7 +89,8 @@ class MatchingTests(TestCase):
 
     def test_status_boundaries(self):
         self.assertEqual(match_status(90.01), "matched")
-        self.assertEqual(match_status(90), "confirm")
+        self.assertEqual(match_status(90), "matched")
+        self.assertEqual(match_status(89.99), "confirm")
         self.assertEqual(match_status(70), "confirm")
         self.assertEqual(match_status(69.99), "manual")
 

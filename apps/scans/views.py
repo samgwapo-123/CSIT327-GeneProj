@@ -184,7 +184,7 @@ def scan_view(request):
 @login_required
 @require_POST
 def confirm_match_view(request, scan_id):
-    """Save the medicine the user confirmed after a 70-90 confidence match."""
+    """Save the medicine the user confirmed after a 70 to below-90 confidence match."""
     scan = get_object_or_404(PrescriptionScan, pk=scan_id, user=request.user)
 
     medicine_id = request.POST.get("medicine_id", "").strip()
