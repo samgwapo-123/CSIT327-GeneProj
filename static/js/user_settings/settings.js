@@ -10,6 +10,7 @@
 
     var toggle = document.getElementById("darkMode");
     var status = document.getElementById("themeStatus");
+    var saveStatus = document.getElementById("saveStatus");
 
     function applyTheme(isDark) {
         document.documentElement.classList.toggle("dark-mode", isDark);
@@ -18,6 +19,16 @@
         if (status) {
             status.textContent = isDark ? "Saved theme: dark." : "Saved theme: light.";
         }
+    }
+
+    function setSaveStatus(message, isError) {
+        if (!saveStatus) {
+            return;
+        }
+
+        saveStatus.textContent = message;
+        saveStatus.hidden = !message;
+        saveStatus.classList.toggle("is-error", Boolean(isError));
     }
 
     function saveSettings() {
@@ -29,15 +40,13 @@
             }
         }).then(function (response) {
             if (!response.ok) {
-                return;
+                throw new Error("Settings save failed");
             }
-            if (status && toggle) {
-                status.textContent = toggle.checked
-                    ? "Saved theme: dark."
-                    : "Saved theme: light.";
-            }
+
+            setSaveStatus("Saved.", false);
         }).catch(function () {
-            /* Keep the on-screen change; the Save button still works. */
+            // Keep the on-screen change, but tell the user the save did not land.
+            setSaveStatus("Could not save. Use Save changes below.", true);
         });
     }
 
