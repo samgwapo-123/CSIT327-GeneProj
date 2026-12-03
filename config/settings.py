@@ -139,7 +139,8 @@ CSRF_TRUSTED_ORIGINS = [
 
 
 LANGUAGE_CODE = 'en-us'
-TIME_ZONE = 'UTC'
+# The sample pharmacies are in Cebu City, so scan history should show local time.
+TIME_ZONE = 'Asia/Manila'
 USE_I18N = True
 USE_TZ = True
 
