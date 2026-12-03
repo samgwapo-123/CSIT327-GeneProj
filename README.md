@@ -290,7 +290,7 @@ Both features live in the `pharmacies` app and read the `pharmacy_stock` junctio
 listings = PharmacyStock.objects.select_related("pharmacy", "medicine")
 ```
 
-`select_related` makes Django emit two `INNER JOIN`s, so the pharmacy and medicine rows arrive with the stock row instead of one extra query per listing (36 listings, one query).
+`select_related` makes Django emit two `INNER JOIN`s, so the pharmacy and medicine rows arrive with the stock row instead of one extra query per listing (82 sample listings, one query).
 
 ```sql
 SELECT pharmacy_stock.*, pharmacies.*, medicines.*
@@ -332,7 +332,7 @@ It prints both statements and the row counts, which is useful for the demonstrat
 
 ## Sample data warning
 
-All medicines, prices, pharmacies, coordinates, operating hours, and stock rows are **fictional sample data for this class project**. They are not official Maximum Drug Retail Price (MDRP) figures and not live pharmacy stock. Always confirm with a pharmacist or doctor.
+The seed covers 31 common Philippine brand-name medicines, 69 generic alternatives, and 82 stock listings across the sample pharmacies. All medicines, prices, pharmacies, coordinates, operating hours, and stock rows are **fictional sample data for this class project**. They are not official Maximum Drug Retail Price (MDRP) figures and not live pharmacy stock. Always confirm with a pharmacist or doctor.
 
 ## Limitations
 

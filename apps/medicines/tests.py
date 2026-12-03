@@ -1,4 +1,7 @@
+from io import StringIO
+
 from django.contrib.auth.models import User
+from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 
@@ -177,3 +180,37 @@ class MedicineEndpointTests(TestCase):
         generic = response.json()["generics"][0]
         self.assertIsNone(generic["savings"])
         self.assertIsNone(generic["savings_percent"])
+
+
+class SeedMedicineDataTests(TestCase):
+    def test_seed_loads_common_brands_with_generic_alternatives(self):
+        call_command("seed_medicines", stdout=StringIO())
+
+        expected = {
+            "Ponstan": "Mefenamic acid",
+            "Buscopan": "Hyoscine butylbromide",
+            "Imodium": "Loperamide",
+            "Dulcolax": "Bisacodyl",
+            "Claritin": "Loratadine",
+            "Bactrim": "Cotrimoxazole",
+            "Amoxil": "Amoxicillin",
+            "Zithromax": "Azithromycin",
+            "Flagyl": "Metronidazole",
+            "Zentel": "Albendazole",
+            "Ascof Lagundi": "Lagundi",
+        }
+
+        for brand_name, generic_name in expected.items():
+            medicine = Medicine.objects.get(brand_name=brand_name)
+            self.assertEqual(medicine.generic_name, generic_name)
+            self.assertGreater(medicine.generic_alternatives.count(), 0)
+
+    def test_seed_is_idempotent(self):
+        call_command("seed_medicines", stdout=StringIO())
+        medicine_count = Medicine.objects.count()
+        generic_count = GenericAlternative.objects.count()
+
+        call_command("seed_medicines", stdout=StringIO())
+
+        self.assertEqual(Medicine.objects.count(), medicine_count)
+        self.assertEqual(GenericAlternative.objects.count(), generic_count)
