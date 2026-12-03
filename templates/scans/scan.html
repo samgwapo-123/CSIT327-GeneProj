@@ -157,9 +157,9 @@
                     </div>
                 {% endif %}
 
-                {% if result.image_url %}
+                {% if result.scan.image_path %}
                     <figure class="scan-preview">
-                        <img src="{{ result.image_url }}" alt="Uploaded prescription image">
+                        <img src="{% url 'scans:image' result.scan.id %}" alt="Uploaded prescription image">
                         <figcaption>Stored under your account. Only you can see this image.</figcaption>
                     </figure>
                 {% endif %}

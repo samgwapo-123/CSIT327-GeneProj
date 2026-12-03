@@ -261,6 +261,10 @@ class ScanViewTests(TestCase):
         self.assertTrue(scan.image_path.startswith("scans/"))
         self.assertTrue(os.path.exists(os.path.join(self.media_root, scan.image_path)))
 
+        # The result preview must go through the owner-checked view, not /media/.
+        self.assertContains(response, reverse("scans:image", args=[scan.id]))
+        self.assertNotContains(response, "/media/scans/")
+
     def test_unreadable_image_asks_for_a_clearer_photo(self):
         # A real but blank page: nothing to read, so the message is honest.
         response = self.client.post(reverse("scans:scan"), {
@@ -353,6 +357,7 @@ class ScanViewTests(TestCase):
 
         self.assertContains(response, "my-own-scan")
         self.assertNotContains(response, "private-other-scan")
+        self.assertNotContains(response, "/media/scans/")
 
     def test_cannot_confirm_another_users_scan(self):
         scan = PrescriptionScan.objects.create(
@@ -370,3 +375,65 @@ class ScanViewTests(TestCase):
         self.assertEqual(response.status_code, 404)
         scan.refresh_from_db()
         self.assertIsNone(scan.matched_medicine)
+
+
+class ScanImageAccessTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="alice", password="StrongPass!2026")
+        self.other = User.objects.create_user(username="bob", password="StrongPass!2026")
+
+        self.media_root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.media_root, True)
+        self.media_override = override_settings(MEDIA_ROOT=self.media_root)
+        self.media_override.enable()
+        self.addCleanup(self.media_override.disable)
+
+        scan_dir = os.path.join(self.media_root, "scans")
+        os.makedirs(scan_dir)
+        with open(os.path.join(scan_dir, "label.png"), "wb") as stored:
+            stored.write(b"fake png bytes")
+
+        self.scan = PrescriptionScan.objects.create(
+            user=self.user,
+            image_path="scans/label.png",
+            extracted_text="Biogesic",
+            confidence_score="100.00",
+        )
+
+    def test_owner_can_open_the_stored_image(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get(reverse("scans:image", args=[self.scan.id]))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "image/png")
+        self.assertEqual(b"".join(response.streaming_content), b"fake png bytes")
+
+    def test_another_user_cannot_open_the_image(self):
+        self.client.force_login(self.other)
+
+        response = self.client.get(reverse("scans:image", args=[self.scan.id]))
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_anonymous_visitor_is_redirected_to_login(self):
+        response = self.client.get(reverse("scans:image", args=[self.scan.id]))
+
+        self.assertEqual(response.status_code, 302)
+        self.assertIn(reverse("login:login"), response["Location"])
+
+    def test_missing_file_returns_not_found(self):
+        self.client.force_login(self.user)
+        self.scan.image_path = "scans/missing.png"
+        self.scan.save(update_fields=["image_path"])
+
+        response = self.client.get(reverse("scans:image", args=[self.scan.id]))
+
+        self.assertEqual(response.status_code, 404)
+
+    def test_direct_media_url_is_not_served(self):
+        self.client.force_login(self.user)
+
+        response = self.client.get("/media/scans/label.png")
+
+        self.assertEqual(response.status_code, 404)

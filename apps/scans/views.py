@@ -1,5 +1,7 @@
+import mimetypes
 import os
 from decimal import Decimal
+from pathlib import Path
 
 from PIL import Image, UnidentifiedImageError
 
@@ -8,7 +10,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.files.storage import FileSystemStorage
-from django.http import Http404
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
@@ -75,10 +77,6 @@ def _save_image(upload):
     return "scans/" + saved_name.replace("\\", "/")
 
 
-def _image_url(image_path):
-    return settings.MEDIA_URL + image_path if image_path else ""
-
-
 @login_required
 def scan_view(request):
     """Accept a prescription image and/or a typed medicine name, then match it."""
@@ -143,7 +141,6 @@ def scan_view(request):
                         "confidence": confidence,
                         "medicine": None,
                         "scan": scan,
-                        "image_url": _image_url(image_path),
                         "extracted_text": ocr_text,
                         "message": message,
                     }
@@ -164,7 +161,6 @@ def scan_view(request):
                         "confidence": confidence,
                         "medicine": medicine,
                         "scan": scan,
-                        "image_url": _image_url(image_path),
                         "extracted_text": ocr_text,
                         "matched_text": matched_text,
                         "typed": bool(typed_value),
@@ -182,9 +178,34 @@ def scan_view(request):
 
 
 @login_required
+def scan_image_view(request, scan_id):
+    """Serve an uploaded scan image only to the user who owns the scan.
+
+    MEDIA_ROOT is no longer exposed as a whole, so a guessed /media/scans/...
+    URL cannot read another account's prescription.
+    """
+    scan = get_object_or_404(PrescriptionScan, pk=scan_id, user=request.user)
+
+    if not scan.image_path:
+        raise Http404("No image saved for this scan")
+
+    media_root = Path(settings.MEDIA_ROOT).resolve()
+    image_file = (media_root / scan.image_path).resolve()
+
+    # Reject a tampered or absolute path as well as a missing file.
+    if media_root not in image_file.parents or not image_file.is_file():
+        raise Http404("Scan image not found")
+
+    content_type = mimetypes.guess_type(image_file.name)[0] or "application/octet-stream"
+    response = FileResponse(open(image_file, "rb"), content_type=content_type)
+    response["Cache-Control"] = "private, no-store"
+    return response
+
+
+@login_required
 @require_POST
 def confirm_match_view(request, scan_id):
-    """Save the medicine the user confirmed after a 70 to below-90 confidence match."""
+    """Save the medicine the user confirmed after a 70 to below-90 match."""
     scan = get_object_or_404(PrescriptionScan, pk=scan_id, user=request.user)
 
     medicine_id = request.POST.get("medicine_id", "").strip()

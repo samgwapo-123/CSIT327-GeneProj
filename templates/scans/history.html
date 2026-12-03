@@ -1,6 +1,5 @@
 {% extends "shared/base.html" %}
 {% load static %}
-{% get_media_prefix as MEDIA_PREFIX %}
 
 {% block title %}Scan history · GeneRX{% endblock %}
 
@@ -76,7 +75,7 @@
                         <a class="text-link" href="{% url 'home:home' %}">Search manually</a>
                     {% endif %}
                     {% if scan.image_path %}
-                        <a class="text-link" href="{{ MEDIA_PREFIX }}{{ scan.image_path }}" target="_blank" rel="noopener">View image</a>
+                        <a class="text-link" href="{% url 'scans:image' scan.id %}" target="_blank" rel="noopener">View image</a>
                     {% endif %}
                 </div>
             </article>
