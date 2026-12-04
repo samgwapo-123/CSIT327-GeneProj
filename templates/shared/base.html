@@ -6,8 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="GeneRX sample generic medicine finder for CSIT327.">
     <title>{% block title %}GeneRX{% endblock %}</title>
+    <script>document.documentElement.classList.add('js');</script>
     <link rel="icon" type="image/svg+xml" href="{% static 'images/favicon.svg' %}">
-    <link rel="stylesheet" href="{% static 'css/shared/theme.css' %}?v=10">
+    <link rel="stylesheet" href="{% static 'css/shared/theme.css' %}?v=14">
     {% block page_css %}{% endblock %}
 </head>
 <body class="genrx{% if genrx_settings.dark_mode %} dark-mode{% endif %}">
@@ -23,29 +24,44 @@
             </span>
         </a>
 
-        <nav class="genrx-nav" aria-label="Main navigation">
-            <a href="{% url 'home:home' %}"{% if request.path == '/' %} class="is-current" aria-current="page"{% endif %}>Search</a>
-            <a href="{% url 'pharmacies:list' %}"{% if request.path == '/pharmacies/' %} class="is-current" aria-current="page"{% endif %}>Pharmacies</a>
-            <a href="{% url 'pharmacies:stock' %}"{% if request.path == '/pharmacies/stock/' %} class="is-current" aria-current="page"{% endif %}>Stock</a>
-            <a href="{% url 'scans:scan' %}"{% if request.path == '/scans/' %} class="is-current" aria-current="page"{% endif %}>Scan</a>
-            <a href="{% url 'scans:history' %}"{% if request.path == '/scans/history/' %} class="is-current" aria-current="page"{% endif %}>History</a>
-            <a href="{% url 'user_settings:settings' %}"{% if request.path == '/settings/' %} class="is-current" aria-current="page"{% endif %}>Settings</a>
-            <form method="post" action="{% url 'login:logout' %}" class="logout-form">
-                {% csrf_token %}
-                <button type="submit">Log out</button>
-            </form>
-            <a class="genrx-avatar{% if request.path == '/profile/' %} is-current{% endif %}"
-               href="{% url 'user_profile:profile' %}"
-               {% if request.path == '/profile/' %}aria-current="page"{% endif %}
-               aria-label="Your profile, {{ request.user.username }}"
-               title="Your profile">
-                {% if user_avatar_url %}
-                    <img src="{{ user_avatar_url }}" alt="">
-                {% else %}
-                    {{ user_initial }}
-                {% endif %}
-            </a>
-        </nav>
+        <button type="button" class="genrx-nav-toggle" id="navToggle"
+                aria-expanded="false" aria-controls="mainNav" aria-label="Open menu">
+            <svg class="nav-icon nav-icon-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h16"></path>
+            </svg>
+            <svg class="nav-icon nav-icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18"></path>
+            </svg>
+        </button>
+
+        <div class="genrx-nav-group">
+            <nav class="genrx-nav" id="mainNav" aria-label="Main navigation">
+                <a href="{% url 'home:home' %}"{% if request.path == '/' %} class="is-current" aria-current="page"{% endif %}>Search</a>
+                <a href="{% url 'pharmacies:list' %}"{% if request.path == '/pharmacies/' %} class="is-current" aria-current="page"{% endif %}>Pharmacies</a>
+                <a href="{% url 'pharmacies:stock' %}"{% if request.path == '/pharmacies/stock/' %} class="is-current" aria-current="page"{% endif %}>Stock</a>
+                <a href="{% url 'scans:scan' %}"{% if request.path == '/scans/' %} class="is-current" aria-current="page"{% endif %}>Scan</a>
+                <a href="{% url 'scans:history' %}"{% if request.path == '/scans/history/' %} class="is-current" aria-current="page"{% endif %}>History</a>
+                <a href="{% url 'user_settings:settings' %}"{% if request.path == '/settings/' %} class="is-current" aria-current="page"{% endif %}>Settings</a>
+                <form method="post" action="{% url 'login:logout' %}" class="logout-form">
+                    {% csrf_token %}
+                    <button type="submit">Log out</button>
+                </form>
+            </nav>
+
+            <div class="genrx-account">
+                <a class="genrx-avatar{% if request.path == '/profile/' %} is-current{% endif %}"
+                   href="{% url 'user_profile:profile' %}"
+                   {% if request.path == '/profile/' %}aria-current="page"{% endif %}
+                   aria-label="Your profile, {{ request.user.username }}"
+                   title="Your profile">
+                    {% if user_avatar_url %}
+                        <img src="{{ user_avatar_url }}" alt="">
+                    {% else %}
+                        {{ user_initial }}
+                    {% endif %}
+                </a>
+            </div>
+        </div>
     </header>
 
     <main id="main-content">
@@ -59,5 +75,6 @@
 </div>
 
 {% block scripts %}{% endblock %}
+<script src="{% static 'js/shared/nav.js' %}?v=1" defer></script>
 </body>
 </html>

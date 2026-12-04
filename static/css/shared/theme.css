@@ -172,8 +172,12 @@ img {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 16px;
+    justify-content: flex-start;
+    /* The brand's auto margin does the horizontal spacing. Column gap stays at
+       zero so the nav group can sit flush against the header's right edge;
+       the row gap still separates wrapped rows. */
+    column-gap: 0;
+    row-gap: 16px;
     padding-bottom: 18px;
     border-bottom: 1px solid var(--genrx-border);
     margin-bottom: 44px;
@@ -183,6 +187,7 @@ img {
     display: inline-flex;
     align-items: center;
     gap: 11px;
+    margin-right: auto;
     color: inherit;
     text-decoration: none;
 }
@@ -228,6 +233,12 @@ img {
     color: var(--genrx-muted);
 }
 
+.genrx-nav-group {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
 .genrx-nav {
     display: flex;
     flex-wrap: wrap;
@@ -268,25 +279,14 @@ img {
     outline-offset: 2px;
 }
 
-.genrx-avatar {
-    width: 30px;
-    height: 30px;
-    border-radius: 6px;
-    background: var(--genrx-accent);
-    color: var(--genrx-on-accent);
-    display: grid;
-    place-items: center;
-    font-size: 12px;
-    font-weight: 700;
-    margin-left: 6px;
+.genrx-account {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     flex-shrink: 0;
 }
 
-/* The avatar is a link, so it has to beat the generic `.genrx-nav a` rule,
-   which sets a transparent background and the muted link colour. Matching the
-   element in the selector (a.genrx-avatar) is what keeps the accent tile and
-   the white initial visible instead of a white letter on the page. */
-.genrx-nav a.genrx-avatar {
+.genrx-avatar {
     width: 32px;
     height: 32px;
     padding: 0;
@@ -299,12 +299,10 @@ img {
     font-size: 12px;
     font-weight: 700;
     text-decoration: none;
-    /* Keep the avatar pinned to the right edge of the bar even when the nav
-       wraps onto a second row on narrow screens. */
-    margin-left: auto;
+    flex-shrink: 0;
 }
 
-.genrx-nav a.genrx-avatar:hover {
+.genrx-avatar:hover {
     background: var(--genrx-accent-strong);
     color: var(--genrx-on-accent);
     text-decoration: none;
@@ -317,11 +315,55 @@ img {
     object-fit: cover;
 }
 
-.genrx-nav a.genrx-avatar.is-current {
+.genrx-avatar.is-current {
     background: var(--genrx-accent);
     box-shadow: 0 0 0 2px var(--genrx-surface), 0 0 0 4px var(--genrx-accent-strong);
     color: var(--genrx-on-accent);
     text-decoration: none;
+}
+
+/* The menu button only exists for phones; the navigation itself stays
+   visible on wider screens. */
+.genrx-nav-toggle {
+    display: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid var(--genrx-border-strong);
+    border-radius: 8px;
+    background: var(--genrx-surface);
+    color: var(--genrx-ink);
+    cursor: pointer;
+}
+
+.genrx-nav-toggle:hover {
+    border-color: var(--genrx-accent);
+    background: var(--genrx-accent-soft);
+    color: var(--genrx-accent-ink);
+}
+
+.genrx-nav-toggle:focus-visible {
+    outline: none;
+    box-shadow: var(--genrx-focus);
+}
+
+.genrx-nav-toggle .nav-icon {
+    width: 20px;
+    height: 20px;
+    pointer-events: none;
+}
+
+.genrx-nav-toggle .nav-icon-close {
+    display: none;
+}
+
+.genrx-top.nav-open .genrx-nav-toggle .nav-icon-menu {
+    display: none;
+}
+
+.genrx-top.nav-open .genrx-nav-toggle .nav-icon-close {
+    display: block;
 }
 
 .logout-form {
@@ -942,24 +984,94 @@ img {
         margin-bottom: 30px;
     }
 
+    /* Flatten the group so the avatar joins the brand and toggle on the top
+       row while the nav itself becomes the disclosure panel below. */
+    .genrx-nav-group {
+        display: contents;
+    }
+
+    .genrx-account {
+        order: 1;
+    }
+
+    .genrx-nav-toggle {
+        order: 2;
+    }
+
     .genrx-nav {
+        order: 3;
+        flex-basis: 100%;
         width: 100%;
+        margin-top: 2px;
+        padding-top: 10px;
+        border-top: 1px solid var(--genrx-border);
     }
 
     .genrx-nav a,
     .genrx-nav button {
-        min-height: 40px;
-        padding: 8px 6px;
-        font-size: 12.5px;
-        line-height: 1.15;
+        min-height: 42px;
+        padding: 8px 10px;
+        font-size: 13px;
+        line-height: 1.2;
     }
 
     .logout-form {
         display: flex;
     }
 
-    .genrx-avatar {
-        margin-left: 0;
+    /* The toggle is a JavaScript enhancement; without it the links stay
+       visible and simply wrap. */
+    .js .genrx-nav-toggle {
+        display: grid;
+    }
+
+    .js .genrx-nav {
+        display: none;
+    }
+
+    /* The open menu reads as one panel rather than a loose list of links. */
+    .js .genrx-top.nav-open .genrx-nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 2px;
+        margin-top: 4px;
+        padding: 8px;
+        border: 1px solid var(--genrx-border);
+        border-radius: 14px;
+        background: var(--genrx-surface);
+        box-shadow: 0 20px 34px -28px rgba(15, 40, 55, 0.55);
+    }
+
+    .js .genrx-nav a,
+    .js .genrx-nav button {
+        width: 100%;
+        justify-content: flex-start;
+        text-align: left;
+        border-radius: 8px;
+    }
+
+    .genrx-top.nav-open .genrx-nav-toggle {
+        border-color: var(--genrx-accent);
+        background: var(--genrx-accent-soft);
+        color: var(--genrx-accent-ink);
+    }
+
+    .js .genrx-nav a.is-current {
+        text-decoration: none;
+        background: var(--genrx-accent-soft);
+        color: var(--genrx-accent-ink);
+    }
+
+    .js .logout-form {
+        grid-column: 1 / -1;
+        width: 100%;
+        margin-top: 6px;
+        padding-top: 8px;
+        border-top: 1px solid var(--genrx-border);
+    }
+
+    .js .logout-form button {
+        width: 100%;
     }
 
     /* iOS Safari zooms the page when a focused field is under 16px.
@@ -1005,50 +1117,15 @@ img {
     }
 }
 
-/* Phones: an even nav grid keeps the eight items from wrapping into a
-   ragged last row, and every target stays comfortably tappable. */
-@media (max-width: 560px) {
-    .genrx-nav {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 2px;
-    }
-
-    .genrx-nav a,
-    .genrx-nav button {
-        width: 100%;
-        padding: 8px 2px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        text-align: center;
-    }
-
-    .logout-form {
-        width: 100%;
-    }
-
-    .logout-form button {
-        width: 100%;
-    }
-
-    .genrx-nav a.genrx-avatar {
-        width: 40px;
-        height: 40px;
-        justify-self: center;
-    }
-}
-
-/* Narrow phones: three columns keep "Pharmacies" on one line. */
+/* Narrow phones: dropping the tagline keeps the brand, avatar, and menu
+   on one row so the header never wraps awkwardly. */
 @media (max-width: 380px) {
-    .genrx-nav {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+    .genrx-brand-tag {
+        display: none;
     }
 
-    /* The eight items leave one spare cell; pin the avatar to the right
-       of the final row instead of letting it sit under History. */
-    .genrx-nav a.genrx-avatar {
-        grid-column: 3;
+    .genrx-brand-name {
+        font-size: 20px;
     }
 }
 
