@@ -267,6 +267,10 @@
         grid-template-columns: 1fr;
     }
 
+    .index-nav a {
+        padding: 13px 0;
+    }
+
     .sheet-heading {
         grid-template-columns: 26px minmax(0, 1fr);
         gap: 10px;

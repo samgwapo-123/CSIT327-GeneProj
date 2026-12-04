@@ -108,6 +108,9 @@ html {
 body.genrx {
     margin: 0;
     min-height: 100vh;
+    /* Mobile browsers reserve space for the URL bar; svh keeps the page
+       exactly one visible screen tall instead of adding a phantom scroll. */
+    min-height: 100svh;
     background: var(--genrx-bg);
     color: var(--genrx-ink);
     font-family: var(--genrx-font-body);
@@ -155,6 +158,7 @@ img {
     flex-direction: column;
     width: min(var(--genrx-max), calc(100% - 40px));
     min-height: 100vh;
+    min-height: 100svh;
     margin: 0 auto;
     padding: 20px 0 56px;
 }
@@ -944,11 +948,31 @@ img {
 
     .genrx-nav a,
     .genrx-nav button {
-        padding: 8px;
+        min-height: 40px;
+        padding: 8px 6px;
+        font-size: 12.5px;
+        line-height: 1.15;
+    }
+
+    .logout-form {
+        display: flex;
     }
 
     .genrx-avatar {
         margin-left: 0;
+    }
+
+    /* iOS Safari zooms the page when a focused field is under 16px.
+       Keeping controls at 16px on phones avoids that jump. */
+    .field input,
+    .field textarea,
+    .field select,
+    .search-field input {
+        font-size: 16px;
+    }
+
+    .field input[type="file"] {
+        font-size: 13px;
     }
 
     .masthead,
@@ -978,6 +1002,53 @@ img {
 
     .genrx-footer {
         margin-top: 40px;
+    }
+}
+
+/* Phones: an even nav grid keeps the eight items from wrapping into a
+   ragged last row, and every target stays comfortably tappable. */
+@media (max-width: 560px) {
+    .genrx-nav {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 2px;
+    }
+
+    .genrx-nav a,
+    .genrx-nav button {
+        width: 100%;
+        padding: 8px 2px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+    }
+
+    .logout-form {
+        width: 100%;
+    }
+
+    .logout-form button {
+        width: 100%;
+    }
+
+    .genrx-nav a.genrx-avatar {
+        width: 40px;
+        height: 40px;
+        justify-self: center;
+    }
+}
+
+/* Narrow phones: three columns keep "Pharmacies" on one line. */
+@media (max-width: 380px) {
+    .genrx-nav {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    /* The eight items leave one spare cell; pin the avatar to the right
+       of the final row instead of letting it sit under History. */
+    .genrx-nav a.genrx-avatar {
+        grid-column: 3;
     }
 }
 

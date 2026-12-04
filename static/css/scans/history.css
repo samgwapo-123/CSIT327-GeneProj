@@ -164,4 +164,8 @@
         grid-template-columns: 1fr;
         gap: 12px;
     }
+
+    .ledger-actions .text-link {
+        min-height: 38px;
+    }
 }

@@ -315,6 +315,11 @@
 }
 
 @media (max-width: 640px) {
+    .sort-button {
+        min-height: 40px;
+        padding: 0 12px;
+    }
+
     .pharmacy-row {
         grid-template-columns: 28px minmax(0, 1fr);
         gap: 10px;

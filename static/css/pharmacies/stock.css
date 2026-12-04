@@ -208,4 +208,12 @@
     .stock-med {
         grid-column: 1 / -1;
     }
+
+    /* Keep the price and stock marker on one readable line instead of
+       stretching the badge into a wide block under the medicine name. */
+    .stock-line .badge,
+    .stock-line .stock-state {
+        width: auto;
+        justify-self: end;
+    }
 }

@@ -510,6 +510,11 @@
         gap: 18px;
     }
 
+    .lookup-tab {
+        min-height: 40px;
+        padding: 12px 0;
+    }
+
     .lookup-body {
         padding: 16px 18px 20px;
     }
